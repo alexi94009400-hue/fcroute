@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="sharp" data-buttons="solid">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>fcroute — local model gateway</title>
+  <meta name="description" content="fcroute serves Freecode Desktop's relay models (DeepSeek 4.1 Flash 12-14, Muse Ember 1.1) to pi and any OpenAI client through one local gateway, with live request logs, a playground and one-click pi connect.">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#0e0f0c">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-overview" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="8.5" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.6"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.6"/><rect x="3.5" y="15" width="7" height="5.5" rx="1.6"/></symbol>
+    <symbol id="i-routes" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.2"/><circle cx="19" cy="5.5" r="2.2"/><circle cx="19" cy="18.5" r="2.2"/><path d="M7.2 12h2.6c3.6 0 3.8-6.5 7-6.5"/><path d="M9.8 12c3.6 0 3.8 6.5 7 6.5"/></symbol>
+    <symbol id="i-playground" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.6"/><path d="M7.5 9.5l3 2.5-3 2.5"/><path d="M12.8 15h4"/></symbol>
+    <symbol id="i-requests" viewBox="0 0 24 24"><path d="M3 12h4l2.4-6 4.2 12 2.4-6H21"/></symbol>
+    <symbol id="i-connect" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.07 0l2.12-2.12a5 5 0 0 0-7.07-7.07L11 4.93"/><path d="M14 11a5 5 0 0 0-7.07 0L4.81 13.12a5 5 0 0 0 7.07 7.07L13 19.07"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9 7V4.8A.8.8 0 0 1 9.8 4h4.4a.8.8 0 0 1 .8.8V7"/><path d="M6.5 7l.8 12.2a1.8 1.8 0 0 0 1.8 1.8h5.8a1.8 1.8 0 0 0 1.8-1.8L17.5 7"/><path d="M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.12 2.12 0 0 0-3-3L5 17v3z"/><path d="M13.5 7.5l3 3"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5-11-6.5z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4M12 17.3v.1"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-tokens" viewBox="0 0 24 24"><path d="M12 3l2.2 5.4L20 9l-4.3 3.9L17 19l-5-3-5 3 1.3-6.1L4 9l5.8-.6L12 3z"/></symbol>
+    <symbol id="i-desktop" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8.5-8.5M16 4l4 4M13.5 7.5l3 3"/></symbol>
+  </svg>
+
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="#/overview" aria-label="fcroute — overview">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="20" height="20"><path d="M5 16h5c4 0 4.2-7 8.5-7H24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M10 16c4 0 4.2 7 8.5 7H24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".5"/></svg>
+        </span>
+        <span class="brand-name">fcroute</span>
+        <span class="brand-ver">v1.0</span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <span class="nav-label">Gateway</span>
+        <a href="#/overview" data-nav="overview"><svg class="icon" aria-hidden="true"><use href="#i-overview"></use></svg><span>Overview</span></a>
+        <a href="#/routes" data-nav="routes"><svg class="icon" aria-hidden="true"><use href="#i-routes"></use></svg><span>Routes</span></a>
+        <a href="#/playground" data-nav="playground"><svg class="icon" aria-hidden="true"><use href="#i-playground"></use></svg><span>Playground</span></a>
+        <a href="#/requests" data-nav="requests"><svg class="icon" aria-hidden="true"><use href="#i-requests"></use></svg><span>Requests</span></a>
+        <a href="#/connect" data-nav="connect"><svg class="icon" aria-hidden="true"><use href="#i-connect"></use></svg><span>Connect</span></a>
+      </nav>
+      <div class="side-foot">
+        <div class="live-row"><span class="dot dot--off" id="sse-dot"></span><span id="sse-label">Connecting…</span></div>
+        <code class="side-base" id="side-base">http://127.0.0.1:8787</code>
+      </div>
+    </aside>
+    <main class="main" id="main" tabindex="-1">
+      <div id="view" class="view"></div>
+    </main>
+  </div>
+
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-wrap" aria-live="polite"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
