@@ -20,11 +20,13 @@ Includes a zero-dependency web console for the relay source, routes, a streaming
 
 ## Quick start
 
+Double-click **`start.cmd`** in the repo folder, or from a terminal:
+
 ```powershell
 npm start
 ```
 
-The server listens on `http://127.0.0.1:8787` and prints the gateway URL, web UI URL, API key, enabled models, detected pi CLI path, and config path.
+`start.cmd` checks that Node is on `PATH`, runs the gateway from its own folder, and keeps the window open if the gateway exits with an error. Either way the server listens on `http://127.0.0.1:8787` and prints the gateway URL, web UI URL, API key, enabled models, detected pi CLI path, and config path.
 
 On first run `config.json` is generated with a random API key (48 hex chars) and two enabled routes:
 
@@ -230,6 +232,7 @@ The suite covers config validation and anthropic settings normalization, routing
 ## Files
 
 ```
+start.cmd                   Windows launcher: double-click to start the gateway
 src/index.mjs               entry point, startup banner, shutdown
 src/config.mjs              defaults (free + muse-ember routes), validation, atomic config store
 src/server.mjs              HTTP surface: OpenAI, admin API, SSE, static UI
