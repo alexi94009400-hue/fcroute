@@ -554,6 +554,31 @@ test("gateway e2e: non-stream completion translated, model rewritten, usage mapp
   }
 });
 
+test("adapter strips a trailing /messages from baseURL before composing the endpoint", async () => {
+  const upstream = await startFakeAnthropic({ apiKey: "k" });
+  try {
+    // Bypass normalizeRoute on purpose: proves the adapter itself tolerates a pasted full endpoint.
+    const route = {
+      id: "free",
+      adapter: "anthropic",
+      enabled: true,
+      limits: { output: 1024 },
+      settings: { discover: "", baseURL: `${upstream.baseURL}/messages`, apiKey: "k", model: "free", maxTokens: 0, timeoutMs: 5000 },
+    };
+    const events = [];
+    for await (const ev of generate({ route, settings: route.settings, body: { model: "free", messages: [{ role: "user", content: "ping" }] }, stream: false })) {
+      events.push(ev);
+    }
+    const completion = events.find((e) => e.type === "completion");
+    assert.equal(completion.completion.choices[0].message.content, "echo:ping");
+    assert.equal(upstream.calls.length, 1);
+    assert.equal(upstream.calls[0].url, "/v1/messages", "must not double the /messages suffix");
+    assert.equal(upstream.calls[0].headers["x-api-key"], "k");
+  } finally {
+    await upstream.close();
+  }
+});
+
 test("gateway e2e: non-stream tool_use round trip", async () => {
   const upstream = await startFakeAnthropic({ apiKey: "k" });
   const gw = await startGateway({

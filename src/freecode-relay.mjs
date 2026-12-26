@@ -178,6 +178,10 @@ export async function freecodeRelayStatus({ env = process.env, configPath, probe
     updatedAt: relay.updatedAt,
     error: relay.error,
   };
-  if (relay.found && probe) status.reachable = await probeRelay(relay.baseURL);
+  if (relay.found && probe) {
+    // `probe` may be a boolean (run the real TCP probe) or an injected probe function for tests.
+    const probeFn = typeof probe === "function" ? probe : probeRelay;
+    status.reachable = await probeFn(relay.baseURL);
+  }
   return status;
 }

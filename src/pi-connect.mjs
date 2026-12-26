@@ -53,6 +53,27 @@ export function buildPiModels(routes) {
   });
 }
 
+// Compares the metadata that matters to pi (name, modalities, reasoning, cost, limits), so a
+// capability or limit change on a route shows "Needs update" instead of a stale "In sync".
+function modelFingerprint(m) {
+  if (!m || typeof m !== "object") return null;
+  const cost = m.cost && typeof m.cost === "object" ? m.cost : {};
+  return JSON.stringify({
+    id: String(m.id ?? ""),
+    name: String(m.name ?? m.id ?? ""),
+    input: Array.isArray(m.input) ? m.input.map(String) : ["text"],
+    reasoning: Boolean(m.reasoning),
+    cost: {
+      input: Number(cost.input) || 0,
+      output: Number(cost.output) || 0,
+      cacheRead: Number(cost.cacheRead) || 0,
+      cacheWrite: Number(cost.cacheWrite) || 0,
+    },
+    contextWindow: Number(m.contextWindow) || 0,
+    maxTokens: Number(m.maxTokens) || 0,
+  });
+}
+
 export function buildPiProvider({ baseURL, apiKey, routes }) {
   return {
     name: PI_PROVIDER_NAME,
@@ -170,7 +191,8 @@ export function piConnectStatus({ baseURL, apiKey, routes, paths = piPaths() }) 
     const { data } = readModelsFile(paths.modelsPath);
     const provider = data.providers[PI_PROVIDER_ID];
     if (!provider || typeof provider !== "object") return status;
-    const storedModels = Array.isArray(provider.models) ? provider.models.map((m) => (typeof m === "string" ? m : m?.id)).filter(Boolean) : [];
+    const rawModels = Array.isArray(provider.models) ? provider.models : [];
+    const storedModels = rawModels.map((m) => (typeof m === "string" ? m : m?.id)).filter(Boolean);
     status.connected = true;
     status.provider = {
       id: PI_PROVIDER_ID,
@@ -184,7 +206,12 @@ export function piConnectStatus({ baseURL, apiKey, routes, paths = piPaths() }) 
       baseURL === undefined
         ? undefined
         : typeof provider.baseUrl === "string" && provider.baseUrl === baseURL && (apiKey === undefined || provider.apiKey === apiKey);
-    status.inSync = storedModels.length === expectedIds.length && expectedIds.every((id) => storedModels.includes(id));
+    status.inSync =
+      rawModels.length === expectedModels.length &&
+      expectedModels.every((expected) => {
+        const stored = rawModels.find((m) => m && typeof m === "object" && m.id === expected.id);
+        return Boolean(stored) && modelFingerprint(stored) === modelFingerprint(expected);
+      });
   } catch (err) {
     status.error = err?.message || String(err);
   }

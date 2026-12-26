@@ -394,7 +394,9 @@ export async function* generate(ctx) {
 
   let response;
   try {
-    response = await fetch(`${baseURL.replace(/\/+$/, "")}/messages`, {
+    // Accept a baseURL pasted with the endpoint already attached (`.../v1/messages`).
+    const endpoint = `${baseURL.replace(/\/+$/, "").replace(/\/messages$/i, "")}/messages`;
+    response = await fetch(endpoint, {
       method: "POST",
       headers,
       body: JSON.stringify(payload),

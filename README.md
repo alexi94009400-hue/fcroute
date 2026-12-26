@@ -139,7 +139,7 @@ Route settings:
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `discover` | `"freecode"` | `"freecode"` = resolve baseURL + key from the live Freecode Desktop config on each request; `""` = manual mode |
-| `baseURL` | `""` | Manual upstream base URL (required in manual mode; optional override when discovering). `/messages` is appended; trailing slashes stripped |
+| `baseURL` | `""` | Manual upstream base URL (required in manual mode; ignored while discovering). The adapter POSTs to `{baseURL}/messages`; a trailing `/messages` (or `/`) is stripped. The `/v1` path is added when the URL has none |
 | `apiKey` | `""` | Sent as `x-api-key` in manual mode; ignored while discovering |
 | `model` | `""` | Upstream model id sent as `model`; falls back to the route id |
 | `maxTokens` | `0` | Route-level default output cap; 0 uses the request value, then `limits.output` |
@@ -207,6 +207,8 @@ Errors use `{ "error": { "message", "type", "param", "code" } }`. Unknown models
 | GET | `/api/pi/status` | pi connection status: `connected`, `matchesGateway`, `inSync`, `expectedModels`, `provider` (id, name, baseUrl, api, models, keyPresent), `modelsPath`, `error`. Never includes keys |
 | POST | `/api/pi/apply` | Write/update `providers.freecode` in pi's `models.json` (backup first) |
 | POST | `/api/pi/disconnect` | Remove only `providers.freecode` from pi's `models.json` (backup first) |
+
+Admin requests are accepted only from loopback, only with a `Host` naming this gateway (`127.0.0.1`, `localhost`, `[::1]` or the configured bind host, plus the gateway port) and only when the browser's `Origin` / `Sec-Fetch-Site` headers agree — this blocks DNS-rebinding reads and cross-site browser POSTs. Non-browser clients (curl, tests) send neither header and work unchanged.
 
 The web UI is served from `public/` (`index.html`, `styles.css`, `app.js`) with hash routes `#/overview`, `#/routes`, `#/playground`, `#/requests`, `#/connect`.
 

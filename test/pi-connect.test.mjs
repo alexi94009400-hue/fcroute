@@ -219,6 +219,43 @@ test("piConnectStatus reports connection, gateway match, and model sync without 
   }
 });
 
+test("piConnectStatus.inSync compares model metadata, not just ids", () => {
+  const { paths, cleanup } = makePaths();
+  try {
+    connectPi({ baseURL: BASE, apiKey: KEY, routes: routesFixture(), paths });
+    const synced = piConnectStatus({ baseURL: BASE, apiKey: KEY, routes: routesFixture(), paths });
+    assert.equal(synced.inSync, true);
+
+    // Turning reasoning off on muse-ember changes the pi model metadata -> stale until re-applied.
+    const changedCaps = routesFixture();
+    changedCaps[1] = { ...changedCaps[1], capabilities: { ...changedCaps[1].capabilities, reasoning: false } };
+    const staleCaps = piConnectStatus({ baseURL: BASE, apiKey: KEY, routes: changedCaps, paths });
+    assert.equal(staleCaps.connected, true);
+    assert.equal(staleCaps.inSync, false);
+
+    // Changing limits or price also counts as out of sync.
+    const changedLimits = routesFixture();
+    changedLimits[0] = { ...changedLimits[0], limits: { context: 100000, output: 8192 } };
+    assert.equal(piConnectStatus({ baseURL: BASE, apiKey: KEY, routes: changedLimits, paths }).inSync, false);
+    const changedPrice = routesFixture();
+    changedPrice[0] = { ...changedPrice[0], pricing: { prompt: 0.000001, completion: 0.000002 } };
+    assert.equal(piConnectStatus({ baseURL: BASE, apiKey: KEY, routes: changedPrice, paths }).inSync, false);
+
+    // Re-applying with the changed routes brings it back in sync.
+    connectPi({ baseURL: BASE, apiKey: KEY, routes: changedCaps, paths });
+    assert.equal(piConnectStatus({ baseURL: BASE, apiKey: KEY, routes: changedCaps, paths }).inSync, true);
+
+    // Legacy string-only model entries cannot be verified -> reported as out of sync.
+    fs.writeFileSync(paths.modelsPath, JSON.stringify({ providers: { freecode: { name: "x", baseUrl: BASE, api: "openai-completions", apiKey: KEY, models: ["free", "muse-ember"] } } }));
+    const legacy = piConnectStatus({ baseURL: BASE, apiKey: KEY, routes: changedCaps, paths });
+    assert.equal(legacy.connected, true);
+    assert.equal(legacy.inSync, false);
+    assert.deepEqual(legacy.provider.models, ["free", "muse-ember"]);
+  } finally {
+    cleanup();
+  }
+});
+
 test("disconnectPi removes only the freecode provider and keeps a backup", () => {
   const { paths, cleanup } = makePaths();
   try {

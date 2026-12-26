@@ -16,9 +16,12 @@ echo.
 node src/index.mjs
 set "fcroute_exit=%ERRORLEVEL%"
 
-if not "%fcroute_exit%"=="0" (
-  echo.
-  echo [fcroute] Gateway exited with code %fcroute_exit%.
-  pause
-)
+rem 0 = clean exit; -1073741510 / 3221225786 = Ctrl+C or the window was closed.
+if "%fcroute_exit%"=="0" exit /b 0
+if "%fcroute_exit%"=="-1073741510" exit /b 0
+if "%fcroute_exit%"=="3221225786" exit /b 0
+
+echo.
+echo [fcroute] Gateway exited with code %fcroute_exit%.
+pause
 exit /b %fcroute_exit%

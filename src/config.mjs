@@ -150,7 +150,8 @@ export function normalizeSettings(adapter, raw) {
     // Default is discovery; only an explicit value can clear it (then baseURL becomes required).
     if ("discover" in src) out.discover = src.discover === "freecode" ? "freecode" : "";
     out.relayConfigPath = cleanText(src.relayConfigPath, 400);
-    const rawBase = typeof src.baseURL === "string" ? src.baseURL.trim() : "";
+    // Anthropic-compatible endpoints are often pasted as `.../v1/messages`; the adapter appends `/messages` itself.
+    const rawBase = typeof src.baseURL === "string" ? src.baseURL.trim().replace(/\/messages\/?$/i, "") : "";
     if (rawBase) out.baseURL = normalizeBaseUrl(rawBase);
     else if (out.discover !== "freecode") {
       throw new HttpError(400, 'settings.baseURL is required for the Anthropic adapter unless settings.discover is "freecode"', { code: "invalid_settings", param: "settings.baseURL" });

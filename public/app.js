@@ -353,10 +353,9 @@ function overviewDynamicHtml(ov) {
   const relayUp = relayFound && Boolean(relay.reachable);
   const pic = ov.piConnection || {};
   const piConnected = Boolean(pic.connected);
-  const enabledIds = enabled.map((r) => r.id);
   const exposed = Array.isArray(pic.provider?.models) ? pic.provider.models : [];
-  const inSync = piConnected && exposed.length === enabledIds.length && enabledIds.every((id) => exposed.includes(id));
   const piMatches = pic.matchesGateway !== false;
+  const inSync = piConnected && pic.inSync === true && piMatches;
 
   const statsHtml = `<div class="grid-stats">
     <div class="stat">
@@ -506,8 +505,8 @@ function settingsChips(route) {
   } else if (route.adapter === "anthropic") {
     chips.push(chip("source", s.discover === "freecode" ? "Freecode Desktop relay" : "manual"));
     chips.push(chip("model", s.model || "same as route id"));
-    if (s.discover !== "freecode" || s.baseURL) chips.push(chip("upstream", s.baseURL || "—"));
-    if (s.apiKey) chips.push(chip("auth", s.discover === "freecode" ? "override set (unused while discovering)" : "x-api-key set"));
+    if (s.discover !== "freecode") chips.push(chip("upstream", s.baseURL || "—"));
+    if (s.apiKey && s.discover !== "freecode") chips.push(chip("auth", "x-api-key set"));
   } else {
     chips.push(chip("upstream", s.baseURL || "—"));
     chips.push(chip("model", s.model || "passthrough"));
@@ -721,17 +720,17 @@ function routeFormHtml(route, isNew) {
             </div>
             <div class="form-grid">
               <div class="field">
-                <label for="f-an-baseURL">Base URL <span class="opt">${an.discover === "freecode" ? "override, optional" : "required"}</span></label>
+                <label for="f-an-baseURL">Base URL <span class="opt">${an.discover === "freecode" ? "manual mode only" : "required"}</span></label>
                 <input id="f-an-baseURL" name="an_baseURL" type="url" class="mono" value="${esc(an.baseURL)}" placeholder="http://127.0.0.1:61223/v1" autocomplete="off">
-                <p class="hint">Only needed with discovery off or when pointing at another Anthropic-compatible endpoint.</p>
+                <p class="hint">${an.discover === "freecode" ? "Not used while discovery is on — the relay URL comes from Freecode's config. A trailing /messages is stripped." : "The gateway POSTs to {baseURL}/messages. A trailing /messages is stripped."}</p>
               </div>
               <div class="field">
-                <label for="f-an-apiKey">API key <span class="opt">override, optional</span></label>
+                <label for="f-an-apiKey">API key <span class="opt">${an.discover === "freecode" ? "manual mode only" : "optional"}</span></label>
                 <div class="input-row">
                   <input id="f-an-apiKey" name="an_apiKey" type="password" class="mono" value="${esc(an.apiKey)}" placeholder="x-api-key" autocomplete="off">
                   <button class="btn btn--sm" type="button" data-reveal="f-an-apiKey" aria-label="Show or hide upstream API key">Show</button>
                 </div>
-                <p class="hint">Not used while discovery is on — the relay key is read from Freecode's config on every request.</p>
+                <p class="hint">${an.discover === "freecode" ? "Not used while discovery is on — the relay key is read from Freecode's config on every request." : "Sent as x-api-key on every upstream request."}</p>
               </div>
             </div>
           </div>
@@ -1539,6 +1538,13 @@ async function clearLogs() {
 
 /* ============================== connect ============================== */
 
+// Route pricing is stored per token; pi's models.json expects USD per 1M tokens.
+function perMillionPrice(perToken) {
+  const n = Number(perToken);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Number((n * 1e6).toFixed(6));
+}
+
 function piProviderPreview({ baseURL, apiKey, routes }) {
   const models = routes
     .filter((r) => r.enabled && r.adapter !== "pi")
@@ -1547,7 +1553,7 @@ function piProviderPreview({ baseURL, apiKey, routes }) {
       name: r.name || r.id,
       input: r.capabilities?.vision ? ["text", "image"] : ["text"],
       reasoning: Boolean(r.capabilities?.reasoning),
-      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+      cost: { input: perMillionPrice(r.pricing?.prompt), output: perMillionPrice(r.pricing?.completion), cacheRead: 0, cacheWrite: 0 },
       contextWindow: Number(r.limits?.context) || 200000,
       maxTokens: Number(r.limits?.output) || 32768,
     }));
@@ -1877,6 +1883,8 @@ document.addEventListener("click", (e) => {
       break;
     case "log-row":
       state.selectedLogId = id;
+      if (currentRouteName() === "requests") updateRequestsBody();
+      else location.hash = "#/requests";
       break;
     case "select-log":
       selectLog(id);

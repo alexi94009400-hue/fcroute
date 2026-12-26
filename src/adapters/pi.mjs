@@ -10,22 +10,27 @@ import { AdapterError, HttpError, truncate } from "../util.mjs";
 export const id = "pi";
 export const label = "Pi Agent";
 
-const HOME = os.homedir();
 const MAX_IMAGES = 8;
 const MAX_TOOL_RESULT_CHARS = 4000;
 const CLI_REL = ["node_modules", "@earendil-works", "pi-coding-agent", "dist", "bundle", "cli.js"];
 
+// Resolved per call so FCROUTE_HOME (used by tests and portable installs) applies to the pi adapter too.
+function homeDir() {
+  return process.env.FCROUTE_HOME ? path.resolve(process.env.FCROUTE_HOME) : os.homedir();
+}
+
 function expandHome(p) {
   if (!p) return p;
-  if (p === "~") return HOME;
-  if (p.startsWith("~/") || p.startsWith("~\\")) return path.join(HOME, p.slice(2));
+  const home = homeDir();
+  if (p === "~") return home;
+  if (p.startsWith("~/") || p.startsWith("~\\")) return path.join(home, p.slice(2));
   return p;
 }
 
 export function piCliCandidates(cliPath = "") {
   const list = [];
   if (cliPath) list.push(expandHome(cliPath));
-  const agentDir = path.join(HOME, ".pi", "agent");
+  const agentDir = path.join(homeDir(), ".pi", "agent");
   try {
     const current = fs.readFileSync(path.join(agentDir, "install", "current-version"), "utf8").trim();
     if (current) list.push(path.join(agentDir, "install", "releases", current, ...CLI_REL));
@@ -55,7 +60,7 @@ export function resolvePiCli(settings = {}) {
 }
 
 export function piInfo() {
-  const agentDir = path.join(HOME, ".pi", "agent");
+  const agentDir = path.join(homeDir(), ".pi", "agent");
   let version = null;
   try {
     version = fs.readFileSync(path.join(agentDir, "install", "current-version"), "utf8").trim();
@@ -260,7 +265,7 @@ export async function* generate(ctx) {
 
   const child = spawn(process.execPath, args, {
     cwd,
-    env: { ...process.env, PI_MANAGED_INSTALL_ROOT: path.join(HOME, ".pi", "agent", "install") },
+    env: { ...process.env, PI_MANAGED_INSTALL_ROOT: path.join(homeDir(), ".pi", "agent", "install") },
     stdio: ["pipe", "pipe", "pipe"],
     windowsHide: true,
   });

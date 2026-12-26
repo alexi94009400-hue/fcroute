@@ -118,9 +118,18 @@ test("normalizeRoute validates ids, adapters, aliases, and adapter settings", ()
     settings: { discover: "", baseURL: "http://127.0.0.1:9000/v1/messages", apiKey: " k ", model: "claude-x", maxTokens: 2048 },
   });
   assert.equal(manual.settings.discover, "");
-  assert.equal(manual.settings.baseURL, "http://127.0.0.1:9000/v1/messages");
+  assert.equal(manual.settings.baseURL, "http://127.0.0.1:9000/v1", "a pasted /messages endpoint suffix is stripped");
   assert.equal(manual.settings.apiKey, "k");
   assert.equal(manual.settings.maxTokens, 2048);
+
+  const trailing = normalizeRoute({
+    id: "claude-up2",
+    adapter: "anthropic",
+    settings: { discover: "", baseURL: "https://api.anthropic.com/v1/messages/", model: "claude-x" },
+  });
+  assert.equal(trailing.settings.baseURL, "https://api.anthropic.com/v1");
+  const rootBase = normalizeRoute({ id: "claude-up3", adapter: "anthropic", settings: { discover: "", baseURL: "http://127.0.0.1:9000" } });
+  assert.equal(rootBase.settings.baseURL, "http://127.0.0.1:9000/v1");
 
   // unknown discover values are cleared, which then requires a baseURL
   assert.throws(() => normalizeRoute({ id: "bad-an", adapter: "anthropic", settings: { discover: "somewhere" } }), /baseURL is required/);

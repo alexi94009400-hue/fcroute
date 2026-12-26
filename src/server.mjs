@@ -77,6 +77,41 @@ function requireLoopback(req) {
   }
 }
 
+function adminHostNames(runtime, config) {
+  const names = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+  const bind = String(runtime?.host || config.server.host || "127.0.0.1").toLowerCase();
+  if (bind && bind !== "0.0.0.0" && bind !== "::") names.add(bind.includes(":") && !bind.startsWith("[") ? `[${bind}]` : bind);
+  return names;
+}
+
+// Blocks DNS rebinding (forged Host) and cross-site browser requests (Origin / Sec-Fetch-Site)
+// against the loopback admin API. Non-browser clients (curl, tests) send neither header and pass.
+function requireSafeAdminRequest(req, runtime, config) {
+  const port = String(runtime?.port || config.server.port || 8787);
+  const names = adminHostNames(runtime, config);
+  const host = String(req.headers.host || "").toLowerCase();
+  const m = /^(\[[^\]]+\]|[^:]+)(?::(\d+))?$/.exec(host);
+  if (!m || !names.has(m[1]) || (m[2] && m[2] !== port)) {
+    throw new HttpError(403, "Admin API requests must target this gateway's loopback address.", { type: "permission_error", code: "invalid_host" });
+  }
+  const origin = req.headers.origin;
+  if (origin !== undefined) {
+    let parsed = null;
+    try {
+      parsed = new URL(String(origin));
+    } catch {}
+    const originPort = parsed ? parsed.port || (parsed.protocol === "https:" ? "443" : parsed.protocol === "http:" ? "80" : "") : "";
+    const originHost = parsed ? String(parsed.hostname || "").toLowerCase() : "";
+    if (!parsed || (parsed.protocol !== "http:" && parsed.protocol !== "https:") || !names.has(originHost) || originPort !== port) {
+      throw new HttpError(403, "Cross-origin requests to the admin API are not allowed.", { type: "permission_error", code: "cross_origin_blocked" });
+    }
+  }
+  const site = String(req.headers["sec-fetch-site"] || "").toLowerCase();
+  if (site && site !== "same-origin" && site !== "none") {
+    throw new HttpError(403, "Cross-site requests to the admin API are not allowed.", { type: "permission_error", code: "cross_site_blocked" });
+  }
+}
+
 function readJsonLimited(req, limit = 1024 * 1024) {
   return readJson(req, limit);
 }
@@ -196,6 +231,7 @@ export function createGatewayServer({ store, logbus, startedAt = Date.now(), run
 
     if (rawPath.startsWith("/api/")) {
       requireLoopback(req);
+      requireSafeAdminRequest(req, effectiveRuntime, config);
       await handleAdmin(req, res, { store, logbus, runtime: effectiveRuntime, startedAt, adapterRegistry, method, rawPath, url });
       return;
     }
